@@ -1,0 +1,369 @@
+/* ----------  tokens  ---------- */
+
+:root {
+    --bg-1: #061428;
+    /* deep navy */
+    --bg-2: #071a2e;
+    /* darker navy */
+    --surface: #0c2030;
+    /* card surface */
+    --glass: rgba(12, 32, 48, 0.56);
+    --text: #e6f4ff;
+    /* cool light */
+    --text2: #a9cde8;
+    /* secondary light */
+    --accent1: #3dd5c5;
+    /* teal */
+    --accent2: #7b61ff;
+    /* cool purple */
+    --glow1: 0 0 20px rgba(61, 213, 197, 0.08);
+    --radius: 12px;
+    --transition: 0.36s cubic-bezier(.2, .9, .2, 1);
+}
+
+
+/* ----------  reset  ---------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0
+}
+
+
+/* ----------  base  ---------- */
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes rotate {
+    to {
+        transform: rotate(360deg)
+    }
+}
+
+
+/* ----------  card  ---------- */
+
+.page {
+    width: 90%;
+    max-width: 440px;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 40px #0006;
+    padding: 40px 32px 36px;
+    animation: floatIn 1s var(--transition) both;
+}
+
+@keyframes floatIn {
+    0% {
+        opacity: 0;
+        transform: translateY(40px) scale(.95)
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1)
+    }
+}
+
+
+/* ----------  nav  ---------- */
+
+nav {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 32px;
+    justify-content: center
+}
+
+.nav-btn {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+    background: var(--surface);
+    color: var(--text2);
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 500;
+    position: relative;
+    overflow: hidden;
+    transition: color .3s ease;
+}
+
+.nav-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    opacity: 0;
+    transition: opacity .3s ease;
+}
+
+.nav-btn:hover {
+    color: var(--text)
+}
+
+.nav-btn:hover::after {
+    opacity: .15
+}
+
+.nav-btn.active {
+    color: var(--accent1)
+}
+
+
+/* disabled nav state (used during segmentation to prevent navigation) */
+
+.nav-btn.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+    filter: grayscale(0.2);
+}
+
+
+/* ----------  title  ---------- */
+
+h1 {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-bottom: 28px;
+    text-align: center;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: pulse 4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        filter: brightness(1.2)
+    }
+}
+
+
+/* ----------  inputs  ---------- */
+
+label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 14px 0;
+    font-size: .95rem;
+    color: var(--text2);
+}
+
+input[type=file] {
+    display: none;
+}
+
+.custom-file-upload {
+    text-align: center;
+    margin-top: 24px;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 30px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #02121a;
+    background: linear-gradient(90deg, var(--accent2), var(--accent1));
+    background-size: 200% 200%;
+    animation: bgPan 3s ease infinite;
+    cursor: pointer;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.custom-file-upload:hover:not([disabled]) {
+    transform: translateY(0px) scale(1.02);
+    box-shadow: var(--glow1);
+}
+
+.custom-file-upload[disabled] {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+input[type=text] {
+    width: 50%;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    transition: all .3s ease;
+}
+
+input[type=number] {
+    text-align: center;
+    width: 50%;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    transition: all .3s ease;
+}
+
+input[type=text]:focus,
+input[type=number]:focus {
+    border-color: var(--accent2);
+    box-shadow: var(--glow2);
+}
+
+
+/* ----------  upload button  ---------- */
+
+button {
+    margin-top: 24px;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 30px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #000;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    background-size: 200% 200%;
+    animation: bgPan 3s ease infinite;
+    cursor: pointer;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+
+button:hover:not([disabled]) {
+    transform: translateY(0px) scale(1.02);
+    box-shadow: var(--glow1);
+}
+
+button[disabled] {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+@keyframes bgPan {
+    0% {
+        background-position: 0% 50%
+    }
+    50% {
+        background-position: 100% 50%
+    }
+    100% {
+        background-position: 0% 50%
+    }
+}
+
+
+/* ----------  progress bars  ---------- */
+
+.progress {
+    width: 100%;
+    height: 10px;
+    background: rgba(255, 255, 255, .08);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 18px 0 8px;
+}
+
+.progress .bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    border-radius: inherit;
+    box-shadow: var(--glow1);
+    transition: width .45s var(--transition);
+}
+
+
+/* ----------  segment label  ---------- */
+
+#segLabel {
+    text-align: center;
+    font-size: .85rem;
+    color: var(--text2);
+    animation: fadeIn .6s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px)
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0)
+    }
+}
+
+
+/* spinner (used during segmentation) */
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    margin: 8px auto;
+    border-radius: 50%;
+    border: 4px solid rgba(255, 255, 255, 0.08);
+    border-top-color: var(--accent1);
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* visually disabled file-label state */
+
+.custom-file-upload.disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    filter: grayscale(0.25);
+}
+
+
+/* when a spinner is present inside the progress area, allow it to expand */
+
+.progress.with-spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    height: auto;
+    /* allow spinner to be visible */
+    background: transparent;
+    /* keep spinner visible against page background */
+}
+
+.progress.with-spinner .bar {
+    width: 80%;
+    height: 8px;
+    border-radius: 8px;
+}
+
+
+/* ----------  log  ---------- */
+
+pre#log {
+    margin-top: 14px;
+    font-size: .75rem;
+    color: var(--text2);
+    max-height: 100px;
+    overflow: auto;
+}

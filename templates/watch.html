@@ -1,0 +1,38 @@
+<!doctype html>
+<title>Stream</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/watch.css') }}">
+<nav style="margin:8px 0;padding:6px 0;font-family:sans-serif;">
+    <a class="nav-btn" href="{{ url_for('home') }}">Upload</a>
+    <a class="nav-btn" href="{{ url_for('watch') }}">Watch</a>
+</nav>
+<div class="wrap">
+    <div class="left">
+        <video id="v" controls></video>
+        <div id="bar">
+            <select id="qual" title="Quality">
+        <option value="4k">4K</option><option value="2k">2K</option>
+        <option value="1080">1080p</option><option value="720">720p</option>
+        <option value="480">480p</option><option value="360">360p</option>
+      </select>
+            <span id="info">Segment #<b>0</b></span>
+        </div>
+        <!-- removed progress bar (native controls used) -->
+    </div>
+    <aside class="playlist">
+        <h3>Playlist</h3>
+        <ul id="list"></ul>
+    </aside>
+</div>
+<script>
+    const JOB_ID = "{{ request.args.get('id','') }}"; // may be empty
+</script>
+<script src="{{ url_for('static', filename='js/player.js') }}"></script>
+<script>
+    // if a segmentation job is in progress (started from Upload page), disable nav buttons here too
+    if (localStorage.getItem('seg_job')) {
+        document.querySelectorAll('.nav-btn').forEach(n => {
+            n.classList.add('disabled');
+            n.setAttribute('aria-disabled', 'true');
+        });
+    }
+</script>

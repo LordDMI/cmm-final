@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Upload | DMI</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/upload.css') }}">
+</head>
+
+<body>
+    <div class="page">
+
+
+        <h1>DMI</h1>
+        <nav>
+            <a class="nav-btn active" href="{{ url_for('home') }}">Upload</a>
+            <a class="nav-btn" href="{{ url_for('watch') }}">Watch</a>
+        </nav>
+        <label for="inp" class="custom-file-upload">
+        Upload file
+        </label>
+        <input id="inp" type="file" accept="video/mp4">
+        <label>Title: <input id="title" type="text" placeholder="My video"></label>
+        <label>Segment length: <input id="seglen" type="number"  value="10"></label>
+
+        <button id="uploadBtn">Upload</button>
+        <pre id="log"></pre>
+
+        <div id="uploadProgress" class="progress" style="display:none">
+            <div class="bar"></div>
+        </div>
+        <div id="segProgress" class="progress" style="display:none">
+            <div class="bar"></div>
+        </div>
+        <div id="segLabel"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+</body>
+
+</html>
