@@ -1,0 +1,8 @@
+# Ignore uploaded media and temporary files
+media/
+media/_tmp/
+*.pyc
+__pycache__/
+.venv/
+.env
+.DS_Store
