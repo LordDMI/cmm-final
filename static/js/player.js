@@ -67,9 +67,36 @@ function onLoadedMeta() {
 
 function onSegmentEnded() {
     const nextSeg = segIdx + 1;
-    if (!manifest[currentRes] || nextSeg >= manifest[currentRes].length) return;
-    // load next segment and auto-play
-    loadSegment(nextSeg, true, 0);
+    if (!manifest[currentRes]) return;
+    if (nextSeg < manifest[currentRes].length) {
+        // load next segment and auto-play
+        loadSegment(nextSeg, true, 0);
+        return;
+    }
+
+    // we're at the end of the known manifest — poll the server for new segments
+    // (use a cache-busting query so phones/browsers don't return 304 cached content)
+    const pollInterval = 1500;
+    if (window._manifestPoller) return; // already polling
+    window._manifestPoller = setInterval(async() => {
+        try {
+            const r = await fetch(`/job/${jobId}/index.json?_=${Date.now()}`, { cache: 'no-store' });
+            if (!r.ok) return;
+            const m = await r.json();
+            // if the manifest grew, replace and continue
+            const oldLen = (manifest[currentRes] || []).length;
+            const newArr = (m && m[currentRes]) ? m[currentRes] : [];
+            if (newArr.length > oldLen) {
+                manifest = m; // update manifest
+                clearInterval(window._manifestPoller);
+                window._manifestPoller = null;
+                // load the next segment that was just produced
+                loadSegment(nextSeg, true, 0);
+            }
+        } catch (e) {
+            // ignore transient errors
+        }
+    }, pollInterval);
 }
 
 // centralized segment loader that avoids race conditions
@@ -90,8 +117,10 @@ function loadSegment(targetSeg, playAfter = true, offset = 0) {
         // set segIdx to this loaded segment
         segIdx = targetSeg;
         info.textContent = segIdx + 1;
-        try { if (offset) video.currentTime = Math.max(0, Math.min(offset, video.duration || 0));
-            else video.currentTime = 0; } catch (e) {}
+        try {
+            if (offset) video.currentTime = Math.max(0, Math.min(offset, video.duration || 0));
+            else video.currentTime = 0;
+        } catch (e) {}
         if (playAfter) video.play().catch(() => {});
     };
     video.addEventListener('loadedmetadata', onMeta, { once: true });

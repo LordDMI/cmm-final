@@ -7,8 +7,27 @@ const log = document.getElementById('log');
 // check for an in-progress segmentation job saved in localStorage
 const existingJob = localStorage.getItem('seg_job');
 if (existingJob) {
-    // resume polling so user returning to page sees spinner and cannot upload
-    startSegPolling(existingJob);
+    // verify the job actually exists on the server before resuming polling.
+    // If the job was removed or never existed, clear the localStorage marker so
+    // the phone doesn't poll a non-existent job id forever (404 spam).
+    (async() => {
+        try {
+            const r = await fetch('/job/' + existingJob + '/meta.json', { cache: 'no-store' });
+            if (r.ok) {
+                // resume polling so user returning to page sees spinner and cannot upload
+                startSegPolling(existingJob);
+            } else {
+                // stale job id — clear and allow user to upload again
+                localStorage.removeItem('seg_job');
+                localStorage.removeItem('seg_status');
+                console.warn('cleared stale seg_job:', existingJob);
+            }
+        } catch (e) {
+            // network errors: keep the stored job around (maybe transient). We'll
+            // attempt to resume polling when the user interacts or reloads.
+            console.warn('network error while checking seg_job:', e);
+        }
+    })();
 }
 
 uploadBtn.addEventListener('click', () => go());
@@ -130,14 +149,40 @@ async function startSegPolling(job) {
     setUploadControlsDisabled(true);
     showSegSpinner();
 
-    // wait for meta.json (transcode starting)
+    // wait for meta.json (transcode starting). Add a short attempt limit so
+    // we don't poll forever if the job id is invalid or was removed.
     let meta = null;
-    while (!meta) {
+    let attempts = 0;
+    const maxAttempts = 12; // ~12 seconds of retries
+    while (!meta && attempts < maxAttempts) {
         try {
-            const r = await fetch('/job/' + job + '/meta.json');
+            const r = await fetch('/job/' + job + '/meta.json', { cache: 'no-store' });
             if (r.ok) meta = await r.json();
-        } catch (e) {}
-        if (!meta) await new Promise(r => setTimeout(r, 1000));
+            else if (r.status === 404) {
+                // job genuinely missing — abort polling and clear saved state
+                segLabel.textContent = 'segmentation job not found; you may retry upload.';
+                hideSegSpinner();
+                setUploadControlsDisabled(false);
+                localStorage.removeItem('seg_job');
+                localStorage.removeItem('seg_status');
+                return;
+            }
+        } catch (e) {
+            // ignore transient network errors
+        }
+        if (!meta) {
+            attempts++;
+            await new Promise(r => setTimeout(r, 1000));
+        }
+    }
+    if (!meta) {
+        // timed out waiting for meta.json — give up and let the user retry
+        segLabel.textContent = 'could not reach server for job metadata; try again.';
+        hideSegSpinner();
+        setUploadControlsDisabled(false);
+        localStorage.removeItem('seg_job');
+        localStorage.removeItem('seg_status');
+        return;
     }
 
     const expected = Math.max(1, Math.ceil((meta.duration || 0) / (meta.seglen || 2)));

@@ -19,16 +19,21 @@ def transcode(job_id: str, seg_len: int, title: str):
     out = UPLOAD/job_id
     manifest = {res:[] for res in RESOLUTIONS}
 
+    print(f"[transcode] job={job_id} started (seglen={seg_len}, src={src})")
+
     # duration
     dur = float(subprocess.check_output(
         ["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(src)]
     ).strip())
 
     # poster (first frame)
-    subprocess.run([
-        "ffmpeg","-i",str(src),"-vframes","1","-vf","scale=320:-1",
-        str(out/"poster.jpg")
-    ], check=True)
+    try:
+        subprocess.run([
+            "ffmpeg","-i",str(src),"-vframes","1","-vf","scale=320:-1",
+            str(out/"poster.jpg")
+        ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except subprocess.CalledProcessError as e:
+        print(f"[transcode][{job_id}] poster extraction failed: {e}")
 
     # meta
     meta = {"duration":round(dur,2), "title":title or "Untitled", "seglen": seg_len}
@@ -36,22 +41,29 @@ def transcode(job_id: str, seg_len: int, title: str):
 
     for res,(size,bitrate) in RESOLUTIONS.items():
         rd = out/res; rd.mkdir(exist_ok=True)
+        print(f"[transcode][{job_id}] transcoding resolution={res} size={size} bitrate={bitrate}")
         # produce segments with reset timestamps, generated PTS and audio track
-        subprocess.run([
-            "ffmpeg","-i",str(src),"-vf","scale="+size,
-            "-c:v","libx264","-preset","fast","-b:v",bitrate,
-            "-c:a","aac","-b:a","128k","-ac","2",
-            "-fflags","+genpts",
-            "-avoid_negative_ts","make_zero",
-            "-reset_timestamps","1",
-            "-movflags","frag_keyframe+empty_moov+default_base_moof",
-            "-g",str(int(seg_len*30)),"-sc_threshold","0",
-            "-f","segment","-segment_time",str(seg_len),
-            "-segment_start_number","0",str(rd/"seg%03d.mp4")
-        ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            subprocess.run([
+                "ffmpeg","-i",str(src),"-vf","scale="+size,
+                "-c:v","libx264","-preset","fast","-b:v",bitrate,
+                "-c:a","aac","-b:a","128k","-ac","2",
+                "-fflags","+genpts",
+                "-avoid_negative_ts","make_zero",
+                "-reset_timestamps","1",
+                "-movflags","frag_keyframe+empty_moov+default_base_moof",
+                "-g",str(int(seg_len*30)),"-sc_threshold","0",
+                "-f","segment","-segment_time",str(seg_len),
+                "-segment_start_number","0",str(rd/"seg%03d.mp4")
+            ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as e:
+            print(f"[transcode][{job_id}] ffmpeg failed for res={res}: returncode={e.returncode}")
+            print(e.stderr.decode('utf-8', errors='ignore') if e.stderr else '')
         manifest[res] = sorted(f.name for f in rd.iterdir() if f.suffix==".mp4")
+        print(f"[transcode][{job_id}] resolution={res} produced {len(manifest[res])} segments")
 
     (out/"index.json").write_text(json.dumps(manifest))
+    print(f"[transcode] job={job_id} index.json written; manifest sizes: {{res: len(arr) for res,arr in manifest.items()}}")
 
 @app.route("/")
 def home():
@@ -104,6 +116,16 @@ def upload():
     path    = UPLOAD/job; path.mkdir()
     dest = path / "original.mp4"
     os.replace(str(tmp_path), str(dest))
+    # Write a quick meta.json immediately so clients can poll for metadata
+    # (ffprobe may also be run later by the transcode thread; this is a fast best-effort)
+    try:
+        dur = float(subprocess.check_output(
+            ["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0", str(dest)]
+        ).strip())
+    except Exception:
+        dur = 0.0
+    quick_meta = {"duration": round(dur, 2), "title": title or "Untitled", "seglen": seg_len}
+    (path / "meta.json").write_text(json.dumps(quick_meta))
     threading.Thread(target=transcode, args=(job,seg_len,title)).start()
     return jsonify({"job":job})
 
@@ -136,8 +158,18 @@ def poster(job_id):
 @app.route("/job/<job_id>/index.json")
 def manifest(job_id):
     p = UPLOAD/job_id/"index.json"
+    # Always return a fresh JSON payload (avoid send_from_directory which may return 304)
     if p.exists():
-        return send_from_directory(UPLOAD/job_id, "index.json")
+        try:
+            data = json.loads(p.read_text())
+        except Exception:
+            data = {}
+        resp = jsonify(data)
+        # tell clients not to cache this response so polling receives the latest manifest
+        resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        resp.headers['Pragma'] = 'no-cache'
+        resp.headers['Expires'] = '0'
+        return resp
     # If index.json is not yet present (transcoding not finished or failed),
     # build a best-effort manifest by listing segment files per resolution.
     rd = UPLOAD/job_id
@@ -148,7 +180,11 @@ def manifest(job_id):
             manifest[res] = sorted(f.name for f in d.iterdir() if f.suffix == ".mp4")
         else:
             manifest[res] = []
-    return jsonify(manifest)
+    resp = jsonify(manifest)
+    resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    resp.headers['Pragma'] = 'no-cache'
+    resp.headers['Expires'] = '0'
+    return resp
 
 @app.route("/job/<job_id>/<res>/<path:filename>")
 def segment(job_id,res,filename):
