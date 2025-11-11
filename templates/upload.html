@@ -13,17 +13,17 @@
 </head>
 
 <body>
+    <nav>
+        <a class="nav-btn active" href="{{ url_for('home') }}">Upload</a>
+        <a class="nav-btn" href="{{ url_for('watch') }}">Watch</a>
+    </nav>
+
     <div class="page">
 
-
         <h1>DMI</h1>
-        <nav>
-            <a class="nav-btn active" href="{{ url_for('home') }}">Upload</a>
-            <a class="nav-btn" href="{{ url_for('watch') }}">Watch</a>
-        </nav>
-        <label for="inp" class="custom-file-upload">
-        Upload file
-        </label>
+        <label for="inp" class="custom-file-upload" tabindex="0" role="button" aria-label="Upload file">
+    Upload file
+    </label>
         <input id="inp" type="file" accept="video/mp4">
         <label>Title: <input id="title" type="text" placeholder="My video"></label>
         <label>Segment length: <input id="seglen" type="number"  value="10"></label>

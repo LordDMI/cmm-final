@@ -4,6 +4,38 @@ const segProgress = document.getElementById('segProgress');
 const segLabel = document.getElementById('segLabel');
 const log = document.getElementById('log');
 
+// make the file-label keyboard-accessible: Enter/Space opens the file picker
+const _fileInput = document.getElementById('inp');
+const _fileLabel = document.querySelector('.custom-file-upload');
+if (_fileLabel && _fileInput) {
+    _fileLabel.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            _fileInput.click();
+        }
+    });
+}
+
+// show selected file name in the label
+function _truncateName(name, max = 48) {
+    if (!name) return '';
+    if (name.length <= max) return name;
+    const extIdx = name.lastIndexOf('.');
+    const ext = extIdx > 0 ? name.slice(extIdx) : '';
+    const core = name.slice(0, max - ext.length - 3);
+    return core + '...' + ext;
+}
+if (_fileInput && _fileLabel) {
+    _fileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f && f.name) {
+            _fileLabel.textContent = _truncateName(f.name);
+        } else {
+            _fileLabel.textContent = 'Upload file';
+        }
+    });
+}
+
 // check for an in-progress segmentation job saved in localStorage
 const existingJob = localStorage.getItem('seg_job');
 if (existingJob) {
